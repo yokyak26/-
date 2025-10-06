@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Quiz 🎮 – สีสันสดใส ใช้งานง่าย</title>
+  <style>
+    :root{
+      --bg:#fff7fb; --bg2:#f0f9ff; --card:#ffffff; --text:#2b2b35; --muted:#707085;
+      --pri:#ff7ac8; --pri2:#8f90ff; --ok:#34d399; --no:#fb7185; --accent:#22d3ee;
+      --shadow: 0 12px 30px rgba(143,144,255,.18);
+      --r: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color:var(--text); background: radial-gradient(800px 500px at 12% 10%, var(--bg), transparent 60%), radial-gradient(900px 600px at 85% 0%, var(--bg2), transparent 60%), #fff;
+      min-height:100dvh; display:grid; place-items:center; padding:16px;
+    }
+    .app{ width:min(900px,100%); background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
+    .head{ display:flex; align-items:center; justify-content:space-between; padding:16px 18px; background:linear-gradient(135deg,#fff, #faf6ff); border-bottom:1px solid #eee; }
+    .brand{ display:flex; gap:10px; align-items:center; font-weight:900; letter-spacing:.2px }
+    .logo{ width:40px; height:40px; border-radius:14px; display:grid; place-items:center; color:#fff; background:linear-gradient(135deg,var(--pri),var(--pri2)); box-shadow:0 8px 16px rgba(255,122,200,.35) }
+
+    .content{ padding:18px; display:grid; gap:16px }
+    .card{ background:#fff; border:1px solid #f1edff; border-radius:16px; padding:16px; box-shadow:var(--shadow); }
+    .q-title{ font-weight:800; font-size:clamp(18px,3.5vw,22px); display:flex; gap:8px; align-items:flex-start }
+    .badge{ font-size:12px; font-weight:800; color:#fff; background:linear-gradient(135deg,var(--pri),var(--pri2)); padding:6px 10px; border-radius:999px }
+
+    .choices{ display:grid; gap:10px; margin-top:10px }
+    .choice{ width:100%; text-align:left; border:2px solid #efeaff; background:linear-gradient(180deg,#fff,#fcfbff); padding:12px 14px; border-radius:14px; cursor:pointer; font-weight:700; transition:.15s; }
+    .choice:hover{ transform:translateY(-1px); border-color:#e6e3ff; box-shadow:0 10px 18px rgba(143,144,255,.12) }
+    .choice.selected{ border-color:var(--accent); background:#f0fdff }
+    .choice.correct{ border-color:var(--ok); background:#ecfdf5 }
+    .choice.wrong{ border-color:var(--no); background:#fff1f2 }
+
+    .row{ display:flex; gap:10px; justify-content:space-between; align-items:center; margin-top:8px; flex-wrap:wrap }
+    .hint{ color:var(--muted); font-size:14px; font-weight:600 }
+    .btn{ border:none; cursor:pointer; font-weight:900; letter-spacing:.3px; border-radius:14px; padding:12px 16px; box-shadow:var(--shadow); color:#fff; background:linear-gradient(135deg,var(--pri),var(--pri2)); }
+    .btn.secondary{ background:#fff; color:var(--text); border:2px solid #efeaff }
+
+    .feedback{ display:none; margin-top:8px; padding:10px 12px; border-radius:12px; font-weight:800 }
+    .feedback.ok{ background:#ecfdf5; color:#065f46; border:2px solid #d1fae5 }
+    .feedback.no{ background:#fff1f2; color:#7f1d1d; border:2px solid #fecdd3 }
+
+    .result{ text-align:center; display:none; padding:22px }
+    .score{ font-weight:900; font-size:clamp(28px,5vw,38px) }
+
+    .foot{ border-top:1px solid #eee; padding:12px 16px; display:flex; justify-content:space-between; align-items:center }
+    .muted{ color:var(--muted); font-size:14px; font-weight:600 }
+
+    @media (max-width:560px){
+      .row{ flex-direction:column; align-items:stretch }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="head">
+      <div class="brand"><div class="logo">🤖</div><div>AI Quiz – ปัญญาประดิษฐ์</div></div>
+      <div class="muted" id="progress">0/5</div>
+    </div>
+
+    <div class="content">
+      <div class="card" id="quizCard">
+        <div class="q-title"><span class="badge" id="qBadge">ข้อที่ 1</span> <span id="qText">...</span></div>
+        <div class="choices" id="choices"></div>
+        <div class="feedback" id="feedback"></div>
+        <div class="row">
+          <div class="hint" id="hint">เลือกคำตอบ แล้วกด "ตรวจคำตอบ"</div>
+          <div>
+            <button class="btn secondary" id="skip">ข้าม</button>
+            <button class="btn" id="check">ตรวจคำตอบ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="result" id="result">
+        <div style="font-size:22px; font-weight:900">สรุปคะแนน 🎉</div>
+        <div class="score" id="score">0/5</div>
+        <div id="remark" class="muted" style="margin-top:8px">เยี่ยมเลย! ลองเล่นอีกครั้งเพื่อเพิ่มคะแนน</div>
+        <button class="btn" id="restart" style="margin-top:12px">เล่นใหม่ 🔄</button>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="muted">สีสันสดใส • เป็นมิตรกับผู้ใช้ • รองรับมือถือ</div>
+      <div class="muted">v1.0</div>
+    </div>
+  </div>
+
+  <script>
+    // ====== Data: 5 Questions ======
+    // type: 'mcq' | 'tf'; answer: index (for mcq) or boolean (for tf)
+    const QUESTIONS = [
+      { type:'mcq', question:'AI ย่อมาจากอะไร?', options:['Automated Insight','Artificial Intelligence','Augmented Internet','Advanced Interface'], answer:1 },
+      { type:'tf',  question:'Machine Learning เป็นส่วนย่อยของ AI', answer:true },
+      { type:'mcq', question:'ตัวอย่าง Supervised Learning คือข้อใด', options:['จัดกลุ่มลูกค้าแบบไม่รู้ป้ายกำกับ','ทำนายราคาบ้านจากคุณสมบัติ','ลดมิติข้อมูลด้วย PCA','สุ่มทดลองนโยบายเพื่อหาผลตอบแทน'], answer:1 },
+      { type:'tf',  question:'Overfitting คือโมเดลทำงานดีกับข้อมูลใหม่มากๆ', answer:false },
+      { type:'mcq', question:'ข้อใด “ไม่ใช่” การประยุกต์ใช้ AI ในชีวิตประจำวัน', options:['ระบบแนะนำเพลง/หนัง','ตัวกรองสแปมอีเมล','ผู้ช่วยสั่งงานด้วยเสียง','ปฏิทินกระดาษธรรมดา'], answer:3 }
+    ];
+
+    // ====== Web Audio (plays after user gestures) ======
+    let audioCtx;
+    function ensureAudio(){ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+    function beep(seq, type='sine', gain=0.08){ if(!audioCtx) return; let t=audioCtx.currentTime; seq.forEach(s=>{const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type=type; o.frequency.value=s.f; g.gain.value=gain; g.gain.exponentialRampToValueAtTime(0.0001, t+s.t-0.01); o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t+s.t); t+=s.t+0.02;}); }
+    const SND={
+      ok:()=>beep([{f:520,t:.12},{f:660,t:.12},{f:820,t:.16}], 'triangle', 0.09),
+      no:()=>beep([{f:220,t:.12},{f:160,t:.16}], 'sawtooth', 0.07),
+      end:()=>beep([{f:520,t:.12},{f:660,t:.12},{f:820,t:.12},{f:1040,t:.22}], 'triangle', 0.09)
+    };
+
+    // ====== State ======
+    let i=0, score=0, picked=null, answered=false;
+    const el={
+      qBadge:document.getElementById('qBadge'), qText:document.getElementById('qText'), choices:document.getElementById('choices'),
+      feedback:document.getElementById('feedback'), hint:document.getElementById('hint'),
+      check:document.getElementById('check'), skip:document.getElementById('skip'),
+      result:document.getElementById('result'), quizCard:document.getElementById('quizCard'),
+      score:document.getElementById('score'), remark:document.getElementById('remark'), progress:document.getElementById('progress'), restart:document.getElementById('restart')
+    };
+
+    function render(){
+      answered=false; picked=null; el.feedback.style.display='none';
+      el.qBadge.textContent=`ข้อที่ ${i+1}`; el.progress.textContent=`${i+1}/${QUESTIONS.length}`;
+      const q=QUESTIONS[i]; el.qText.textContent=(q.type==='tf'?'(T/F) ':'')+q.question;
+      el.choices.innerHTML='';
+      if(q.type==='mcq'){
+        q.options.forEach((op, idx)=>{
+          const b=document.createElement('button'); b.className='choice'; b.type='button'; b.innerHTML=`<strong>${String.fromCharCode(65+idx)}.</strong> ${op}`;
+          b.addEventListener('click',()=>{ ensureAudio(); select(idx,b); }); el.choices.appendChild(b);
+        });
+      }else{
+        ['✔️ จริง (True)','✖️ เท็จ (False)'].forEach((txt, k)=>{
+          const b=document.createElement('button'); b.className='choice'; b.type='button'; b.textContent=txt; b.addEventListener('click',()=>{ ensureAudio(); select(k===0, b); }); el.choices.appendChild(b);
+        });
+      }
+      el.hint.textContent='เลือกคำตอบ แล้วกด "ตรวจคำตอบ"'; el.check.textContent='ตรวจคำตอบ';
+    }
+
+    function select(val, btn){ if(answered) return; picked=val; document.querySelectorAll('.choice').forEach(c=>c.classList.remove('selected')); btn.classList.add('selected'); }
+
+    function check(){
+      const q=QUESTIONS[i]; if(picked===null){ el.hint.textContent='แตะเพื่อเลือกคำตอบก่อนนะ 😊'; return; }
+      answered=true; let correct=false;
+      if(q.type==='mcq'){ correct = (picked===q.answer); const nodes=[...document.querySelectorAll('.choice')]; nodes.forEach((n,idx)=>{n.classList.remove('selected'); if(idx===q.answer) n.classList.add('correct');}); if(picked!==q.answer) nodes[picked].classList.add('wrong'); }
+      else { correct=(picked===q.answer); const nodes=[...document.querySelectorAll('.choice')]; const t=nodes[0], f=nodes[1]; (q.answer?t:f).classList.add('correct'); (picked!==q.answer?(picked?t:f):null)?.classList.add('wrong'); }
+
+      if(correct){ score++; SND.ok(); showFeedback(true, 'เก่งมาก! 🎉'); }
+      else { SND.no(); showFeedback(false, 'ใกล้ถูกแล้ว ✨'); }
+      el.check.textContent = (i<QUESTIONS.length-1) ? 'ถัดไป ➜' : 'ดูผลลัพธ์ 🏁';
+    }
+
+    function showFeedback(ok,msg){ el.feedback.className='feedback ' + (ok?'ok':'no'); el.feedback.textContent=msg; el.feedback.style.display='block'; }
+
+    function next(){ if(!answered) { check(); return; } if(i<QUESTIONS.length-1){ i++; render(); } else { finish(); } }
+    function skip(){ ensureAudio(); if(i<QUESTIONS.length-1){ i++; render(); } else { finish(); } }
+
+    function finish(){ SND.end(); el.quizCard.style.display='none'; el.result.style.display='block'; el.score.textContent=`${score}/${QUESTIONS.length}`;
+      const pct = score/QUESTIONS.length*100; el.remark.textContent = pct>=80? 'ยอดเยี่ยม! เข้าใจ AI ดีมาก 🎉': (pct>=60? 'ทำได้ดี! ลองอีกครั้งเพื่อพัฒนาขึ้น 🌟' : 'เยี่ยมที่พยายาม! เล่นใหม่เพื่อเรียนรู้ต่อ ✨');
+    }
+
+    function restart(){ ensureAudio(); i=0; score=0; picked=null; answered=false; el.quizCard.style.display=''; el.result.style.display='none'; render(); }
+
+    el.check.addEventListener('click', next); el.skip.addEventListener('click', skip); el.restart.addEventListener('click', restart);
+
+    // init
+    render();
+  </script>
+</body>
+</html>
